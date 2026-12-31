@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เมืองสวนผัก</title>
+<meta name="claude:search" content="A cozy 2D isometric town-building and farming game in Thai that never ends and plays on phones too. Grow crops, build houses, hire farmers, woodcutters, fishers, cooks and traders who walk to work and level up. A headman plans fields and fills orders. Townsfolk buy at stalls, prices change daily, boats call. Every building evolves, picks one of two lines, then earns stars; four homes merge into one tower. Each level adds an island (tea hills, snow, volcano). Seasons, night, Songkran, Loy Krathong, orders, cooking, gentle music. Saved to the player's account. No enemies. Like Township.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--paper:#fff6e3;--ink:#4b2c45;--soft:#8a6a7c;--line:#ecd3ac;--coral:#e2654a;--leaf:#4f8a4b;--sun:#f6bd4b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+:root{--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px)}
+body{margin:0;overflow:hidden;position:fixed;inset:0;-webkit-touch-callout:none;touch-action:manipulation;-webkit-text-size-adjust:100%;background:#6fbfc0;color:var(--ink);font:600 15px/1.35 Mali,"Leelawadee UI",Thonburi,sans-serif;-webkit-user-select:none;user-select:none}
+canvas#game{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+/* a slim wooden scroll bar for the panels. The row of packets has none: it has arrows */
+::-webkit-scrollbar{width:16px;height:16px}
+::-webkit-scrollbar-track{background:transparent;margin:10px 0}
+::-webkit-scrollbar-thumb{background:#d9ad74;background-clip:padding-box;border:5px solid transparent;border-radius:10px}
+::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background-color:#b98348;border-width:4px}
+::-webkit-scrollbar-button,::-webkit-scrollbar-corner{display:none}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#d9ad74 transparent}}
+
+#hud{position:fixed;top:calc(12px + var(--t));left:calc(12px + var(--l));right:calc(12px + var(--r));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#stats{display:flex;flex-wrap:wrap;gap:2px 16px;margin:0;padding:8px 16px;background:var(--paper);border-radius:14px 14px 14px 4px;border-bottom:4px solid var(--line)}
+#stats div{display:flex;align-items:baseline;gap:6px}
+#stats dt{font-size:13px;color:var(--soft)}
+#stats dd{margin:0;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+#next span{display:inline-block}#next{flex-basis:100%;font-size:13px;color:var(--leaf);margin:0}
+#side{display:flex;gap:8px;flex:none}
+#side button{pointer-events:auto;position:relative;height:44px;padding:0 14px;background:var(--paper);border-radius:12px;border-bottom:4px solid var(--line);white-space:nowrap}
+#orders{background:var(--sun)!important;border-color:#d1962c!important}
+#badge{position:absolute;top:-7px;right:-7px;min-width:24px;height:24px;line-height:24px;border-radius:12px;background:var(--coral);color:#fff;font-size:14px}
+#badge[hidden]{display:none}
+#panel{padding:0;width:min(94vw,560px);max-height:min(86vh,760px);max-height:min(86dvh,760px);overflow:hidden}
+#panel[open]{display:flex;flex-direction:column}
+#panel header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 12px 10px 22px;background:var(--sun)}
+#panel h1{margin:0;font-size:28px}#panel h3{margin:0;font-size:18px}
+#x{width:44px;height:44px;flex:none;display:grid;place-items:center}
+#body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 22px 22px}
+#body p{margin:4px 0 8px;font-weight:500}
+#body article{display:flex;gap:14px;padding:14px 0;border-bottom:2px dashed var(--line)}
+#body article>div{flex:1}
+.face{width:56px;height:56px;flex:none}
+.wants{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 8px}
+.want{display:flex;align-items:center;gap:5px;font-size:14px;color:#b83c24}
+.want.ok{color:#38723a}.want b{font-weight:600;color:var(--ink)}.want i{font-style:normal;font-weight:700}
+.pic{width:46px;height:34px;flex:none}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:2px dashed var(--line);flex-wrap:wrap}
+.item>div{flex:1 1 130px}.item span{display:block;font-size:14px;color:var(--soft)}.item .want{display:flex;color:#b83c24}.item .want.ok{color:#38723a}
+.item.one{flex-wrap:nowrap}.item.one>div{flex:1 1 0;min-width:0}.item.one>.btn{flex:none}.item>.pic{width:62px;height:46px}.item.off{opacity:.55}
+.seg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0}
+.queue{display:flex;gap:6px;flex-wrap:wrap;min-height:66px;align-items:center}
+.queue span{display:grid;justify-items:center;background:#f7e6c6;border-radius:8px;padding:5px 8px;font-size:14px}.queue i{font-style:normal}
+.note{background:#ffe3a0;border-radius:10px;padding:10px 14px}
+#body section{padding-top:14px}
+.goal{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:6px}
+.goal div{flex-basis:100%;height:12px;border-radius:6px;background:#eedbb9;overflow:hidden}.goal i{display:block;height:100%;background:var(--leaf)}
+#body h3{margin:12px 0 6px}
+.warn{background:var(--coral);color:#fff;border-radius:10px;padding:8px 12px}
+.forms{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:10px 0}
+.forms span{display:grid;justify-items:center;text-align:center;font-size:14px;line-height:1.25;padding:8px 4px;border-radius:10px;background:#f7e6c6}
+.forms .now{background:var(--sun)}.forms .pic{width:100%;max-width:130px;height:92px}.forms .no .pic{filter:brightness(0) opacity(.22)}
+.forms [data-hall]{height:118px}
+.gets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0;font-size:14px}.gets b{flex-basis:100%;color:var(--soft)}.gets span{background:#f7e6c6;border-radius:8px;padding:4px 10px}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.ways>div{display:flex;flex-direction:column;align-items:center;text-align:center;background:#f7e6c6;border-radius:12px;padding:10px}.ways .now{background:#ffe3a0}
+.ways .pic{width:100%;height:158px}.ways b{font-size:17px;line-height:1.25}#body .ways ul{list-style:none;padding:0;margin:6px 0 10px;flex:1;font-size:14px}.ways li{margin:3px 0}.ways .btn{width:100%}
+.item.grp>.pic{width:76px;height:64px}.item.grp .two{display:flex;flex-wrap:wrap;gap:6px;flex:0 1 auto;justify-content:flex-end}
+.isles{display:grid;gap:10px;margin:10px 0}.towns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.isles button,.town{border-radius:12px;background:#f7e6c6;overflow:hidden;font-size:14px;line-height:1.3}.town{display:grid;align-content:start;justify-items:center;text-align:center}
+.isles button{display:grid;grid-template-columns:42% 1fr;align-items:center;gap:12px;padding-right:10px;text-align:left}.isles canvas{display:block;width:100%;height:118px}
+.isles b,.town b{font-size:17px}.isles b,.isles span{display:block}.isles span,.town span{color:var(--soft)}.isles .up{color:var(--leaf)}
+.isles button:active{background:var(--sun)}.town{padding:14px 12px;gap:4px}.town .btn{margin-top:8px;width:100%}
+#map{display:block;width:100%;height:210px;border-radius:14px;margin:6px 0 10px;cursor:pointer}
+.note .btn{margin-left:6px}
+#body em{font-style:normal;font-weight:700;white-space:nowrap}#body em::before{content:'';display:inline-block;margin:0 3px 1px 4px;border:5px solid transparent}#body .item .up,#body .up{color:#38723a}#body em.up::before{border-bottom:8px solid;border-top:0}#body .dn{color:#b83c24}#body em.dn::before{border-top:8px solid;border-bottom:0}
+.nb{font-style:normal;white-space:nowrap}#body i[data-until]{font-style:normal;font-weight:700}#ship{display:block;width:100%;height:170px;border-radius:14px;margin:10px 0}#body .row+p{margin-top:10px}
+.lv{height:8px;border-radius:4px;background:#eedbb9;overflow:hidden;margin-top:4px}.lv i{display:block;height:100%;background:var(--coral)}
+.crops{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-bottom:14px}
+.crops button{display:grid;justify-items:center;font-size:13px;padding:6px 2px;border-radius:8px;background:#f7e6c6;min-height:44px}.crops .on{background:var(--sun)}
+#pond{display:block;width:100%;height:210px;border-radius:14px;margin-top:10px}
+.catch{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;font-size:18px;text-align:center}
+.btn.big{flex:1;min-height:56px;font-size:19px}.btn.hot{background:var(--coral)}
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:10px 0}
+.book span{display:grid;justify-items:center;text-align:center;font-size:13px;line-height:1.25;background:#f7e6c6;border-radius:8px;padding:6px 4px}
+.book .pic{width:68px;height:50px}.book .no{color:var(--soft)}.book .no .pic{filter:brightness(0) opacity(.18)}
+#body ul{padding-left:20px;margin:4px 0 14px;font-weight:500}
+.new{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 16px}.new span{display:grid;justify-items:center;width:104px;text-align:center}.new .pic{width:100px;height:74px}
+#body .btn{padding:0 14px}
+.btn:disabled{background:#ddd0bc;color:#7d6b6e;cursor:default}
+
+#dock{position:fixed;left:0;right:0;bottom:0;padding:0 var(--r) 0 var(--l);display:flex;flex-direction:column;align-items:center;pointer-events:none}
+#shelf{position:relative;max-width:100%}
+#tray{pointer-events:auto;display:flex;gap:8px;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 12px 10px;scrollbar-width:none}
+#tray::-webkit-scrollbar{display:none}
+#shelf.a #tray{mask-image:linear-gradient(90deg,#0000,#000 54px)}#shelf.b #tray{mask-image:linear-gradient(270deg,#0000,#000 54px)}#shelf.a.b #tray{mask-image:linear-gradient(90deg,#0000,#000 54px,#000 calc(100% - 54px),#0000)}
+.more{position:absolute;z-index:1;top:50%;translate:0 -50%;width:40px;height:52px;display:none;place-items:center;pointer-events:auto;background:var(--paper);border-radius:12px;border-bottom:4px solid var(--line)}
+.more:first-child{left:6px}.more:last-child{right:6px}.more:hover{background:#ffe3a0}.more:active{translate:0 calc(-50% + 2px)}
+@media(hover:hover){#shelf.a .more:first-child,#shelf.b .more:last-child{display:grid}}
+#tray[hidden],#turn[hidden]{display:none}
+#turn{pointer-events:auto;display:flex;align-items:center;gap:7px;height:44px;padding:0 16px;margin-bottom:4px;background:var(--sun);border-radius:12px;border-bottom:4px solid #d1962c}
+#calls{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px}
+#calls button{pointer-events:auto;height:48px;padding:0 20px;margin-bottom:8px;background:var(--coral);color:#fff;border-radius:14px;border-bottom:4px solid #b0442c;font-size:17px;white-space:nowrap}
+#calls button[hidden]{display:none}#calls #grow{background:var(--leaf);border-color:#356336}
+#river{display:block;width:100%;height:min(300px,38vh);border-radius:14px;margin-top:10px}
+.picks{margin-bottom:10px}.picks .btn{flex:1;padding:4px 6px 8px!important}.picks canvas{display:block;width:60px;height:44px;margin:0 auto}
+.picks .btn[aria-pressed=true]{background:var(--sun)}
+#haze{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 12% 0,rgba(255,238,190,.15),rgba(255,238,190,0) 70%),radial-gradient(circle,rgba(60,44,110,0) 45%,rgba(60,44,110,.2) 100%)}
+#turn:active{translate:0 2px}
+#turn kbd{font:inherit;font-size:13px;padding:0 6px;border-radius:5px;background:#fff6e3}
+@media(hover:none){#turn kbd{display:none}}
+/* seed packets */
+.packet{flex:none;width:96px;padding:0 0 7px;text-align:center;background:var(--paper);border-radius:4px 4px 10px 10px;border-top:7px solid var(--c,var(--leaf));box-shadow:0 3px 0 #0002;line-height:1.25}
+.packet canvas{width:84px;height:62px;display:block;margin:2px auto 0}
+.packet b{display:block;font-size:14px}
+.packet span{display:block;font-size:13px;color:var(--soft)}
+.packet[aria-pressed=true]{background:#ffe3a0;translate:0 -5px;box-shadow:0 8px 0 #0002}
+.packet.poor span{color:#b83c24}
+.packet[disabled]{cursor:default;background:#e9dfd0}
+.packet[disabled] canvas{filter:grayscale(1) opacity(.45)}
+#tools{pointer-events:auto;display:flex;gap:2px;background:var(--ink);color:#fff;padding:6px 8px calc(8px + var(--b));border-radius:18px 18px 0 0;max-width:100%}
+#tools button{width:62px;flex:0 1 62px;padding:3px 0;border-radius:12px;font-size:13px}
+#tools canvas,#tools svg{width:42px;height:34px;display:block;margin:0 auto}
+#tools button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
+
+#toast{position:fixed;left:50%;top:calc(104px + var(--t));z-index:1;translate:-50% 0;background:var(--ink);color:#fff;padding:9px 18px;border-radius:12px;max-width:min(90vw,440px);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+#tip{position:fixed;left:0;top:0;background:var(--paper);padding:6px 12px;border-radius:10px;border-bottom:3px solid var(--line);font-size:14px;pointer-events:none;max-width:230px}
+#tip[hidden]{display:none}
+#tip small{display:block;font-size:13px;color:var(--soft)}
+dialog{border:0;border-radius:18px;background:var(--paper);color:var(--ink);padding:24px;width:min(92vw,420px)}
+dialog::backdrop{background:#2d1b3a99}
+dialog h1{margin:0 0 8px;font-size:32px;line-height:1.1}
+dialog#help{max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+#where{margin:0 0 14px;font-weight:500;color:var(--leaf)}
+.btn[hidden]{display:none}
+dialog ul{margin:0 0 18px;padding-left:20px;font-weight:500}
+dialog li{margin:5px 0}
+dialog .row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;background:var(--leaf);color:#fff}
+.btn.alt{background:#f0dfc2;color:var(--ink)}
+@media(max-width:760px){#side{flex-direction:column;align-items:stretch}}
+@media(max-width:600px){
+ .forms{gap:6px}.forms span{font-size:12.5px;padding:6px 2px}.forms .pic{height:78px}.ways .pic{height:140px}.item.grp .two{flex:1 1 100%}.item.grp .btn{flex:1 1 40%}
+ .item.two>div{flex-basis:200px}.item.two .btn{flex:1}
+ #hud{top:calc(8px + var(--t));left:calc(8px + var(--l));right:calc(8px + var(--r))}#panel{width:96vw}#body{padding:4px 16px 18px}#panel h1{font-size:24px}#panel header{padding:10px 8px 8px 18px}
+ .packet{width:88px}.packet canvas{width:76px;height:56px}#tray{gap:6px;padding:8px 8px 9px}
+ #stats{padding:6px 12px;gap:0 12px}#stats dt{font-size:13px}#stats dd{font-size:16px}
+ #tools{width:100%;border-radius:14px 14px 0 0;justify-content:center;padding:5px 4px calc(7px + var(--b))}
+ #tools canvas,#tools svg{width:36px;height:30px}
+ #toast{top:calc(212px + var(--t));width:max-content}
+}
+/* a phone held sideways: little height, plenty of width */
+@media(max-height:480px){
+ #hud{top:calc(6px + var(--t));left:calc(8px + var(--l));right:calc(8px + var(--r))}#stats{padding:3px 12px;gap:0 12px;max-width:min(58vw,520px)}#stats dd{font-size:16px}#stats dt,#next{font-size:12.5px}
+ #side{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:6px}#side button{height:44px;padding:0 11px}
+ #tools{width:auto;border-radius:14px 14px 0 0;padding:3px 6px calc(3px + var(--b))}#tools button{width:58px;flex-basis:58px;padding:1px 0;font-size:12px;line-height:1.2}#tools canvas,#tools svg{width:34px;height:27px}
+ #tray{padding:4px 8px 6px;gap:6px}.packet{display:grid;grid-template-columns:50px 1fr;align-items:center;width:158px;padding:2px 6px 3px 2px;border-top-width:4px;text-align:left;column-gap:4px}.packet canvas{width:50px;height:38px;margin:0;grid-row:1/4}.packet b{font-size:13px}.packet span{font-size:12px}
+ #dock{display:grid;grid-template-columns:1fr auto auto 1fr;justify-items:center}#calls{grid-column:2}#turn{grid-column:3;margin-left:8px}#shelf,#tools{grid-column:1/-1}
+ #turn,#calls button{height:44px;margin-bottom:4px}#toast{top:calc(74px + var(--t))}#panel,dialog#help{max-height:94vh;max-height:94dvh}#panel header{padding:4px 8px 4px 18px}#panel h1{font-size:22px}dialog{padding:16px 20px;width:min(92vw,560px)}#river,#pond{height:min(300px,44vh)}#ship{height:104px;margin:8px 0}.ways .pic{height:112px}
+}
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="แผนที่เมือง"></canvas>
+<div id="haze" aria-hidden="true"></div>
+<div id="hud">
+  <dl id="stats">
+    <div><dt>เงิน</dt><dd id="money">0</dd></div>
+    <div><dt>ชาวบ้าน</dt><dd id="pop">0</dd></div>
+    <div><dt>ความสุข</dt><dd id="happy">0</dd></div>
+    <div><dt id="when">เช้า</dt><dd id="day">1</dd></div>
+    <p id="next"></p>
+  </dl>
+  <div id="side"><button id="orders">ออเดอร์<b id="badge" hidden></b></button><button id="store">ยุ้ง <span id="stock"></span></button><button id="book">สมุด</button><button id="menu">เมนู</button></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="tip" hidden></div>
+<div id="dock">
+  <div id="calls"><button id="party" hidden></button><button id="grow" hidden></button></div>
+  <button id="turn" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M18.5 1.8v4.8h-4.8"/></svg>หมุน <kbd>R</kbd></button>
+  <div id="shelf"><button class="more" aria-label="เลื่อนไปทางซ้าย"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div id="tray" hidden></div><button class="more" aria-label="เลื่อนไปทางขวา"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div id="tools" role="toolbar" aria-label="เครื่องมือ"></div>
+</div>
+<dialog id="panel" aria-labelledby="ptitle"><header><h1 id="ptitle"></h1><button id="x" aria-label="ปิด"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><div id="body"></div></dialog>
+<dialog id="help">
+  <h1>เมืองสวนผัก</h1>
+  <p id="where"></p>
+  <ul>
+    <li>แตะผักที่มีประกายเพื่อเก็บขาย ลากผ่านหลายแปลงเพื่อเก็บทีเดียวได้</li>
+    <li>แตะแปลงว่างเพื่อปลูกชนิดเดิมซ้ำ</li>
+    <li>สร้างบ้านอาชีพ แล้วคนงานจะเดินไปทำงานเอง ยิ่งทำยิ่งเลเวลสูง</li>
+    <li>อาคารมี EXP ของตัวเอง เห็นลูกศรแดงแล้วแตะเพื่อเปลี่ยนร่าง ร่างสุดท้ายเลือกได้ 2 สาย แล้วเก็บดาวต่อได้ไม่จำกัด</li>
+    <li>บ้านชนิดและร่างเดียวกัน 4 หลังติดกันเป็นสี่เหลี่ยม 2×2 จะรวมเป็นตึกใหญ่ อยู่ได้มากขึ้น</li>
+    <li>สร้างยุ้งฉางไว้เก็บผัก แล้วส่งของตามออเดอร์ ได้เงินมากกว่าขายปกติ ออเดอร์ไม่มีหมดเวลา</li>
+    <li>แตะครัวชุมชนหรือโรงงานเพื่อเอาผักไปทำของที่แพงกว่า</li>
+    <li>วางของบนแผงตลาด ลูกค้าเดินมาซื้อเอง ราคาเปลี่ยนทุกวัน บ้านพ่อค้าช่วยหาบของจากยุ้งไปเติมแผง</li>
+    <li>บ้านแม่ครัวเอาของจากยุ้งไปทำของแปรรูปแล้วเก็บกลับมาให้ บ้านหัวหน้าหมู่บ้านแบ่งงานให้ชาวไร่ทุกเกาะและช่วยส่งออเดอร์ ตั้งได้ว่าเกาะไหนปลูกอะไร</li>
+    <li>เรือจากเมืองอื่นแวะมาเหมาของที่ท่าเรือเกาะหลักเป็นพักๆ แตะที่เรือเพื่อขนของ ไม่เต็มลำก็ได้</li>
+    <li>มีชาวบ้านและส่งออเดอร์ครบ เมืองจะเลื่อนระดับและได้ของใหม่</li>
+    <li>สร้างศาลากลางฟรี ตั้งแต่ระดับ 5 แตะที่ศาลากลางเพื่อเลื่อนระดับต่อได้เรื่อยๆ ไม่มีเพดาน</li>
+    <li>ตั้งแต่ระดับ 3 ได้เลือกเกาะใหม่ระดับละ 1 เกาะ แต่ละแบบมีผักและของขายของตัวเอง ดูแผนที่ทุกเกาะได้ที่ “ที่ดิน”</li>
+    <li>ถนนติดบ้านและของตกแต่งช่วยเพิ่มความสุข ยิ่งสุขยิ่งได้ภาษี</li>
+    <li>หมุนอาคารก่อนวางด้วยปุ่ม “หมุน” หรือปุ่ม R ส่วนอาคารที่วางแล้ว แตะแล้วกด “หมุน” ในหน้าต่างของอาคาร</li>
+    <li>เลือกบ้านอาชีพหรือบ่อน้ำแล้วจะเห็นระยะทำงานบนพื้น หลังที่วางแล้วให้ชี้ค้างไว้ หรือแตะแล้วกด “ดูระยะ”</li>
+    <li>ย้ายของที่วางแล้วด้วย “ย้าย”: แตะของ แล้วแตะช่องใหม่ หรือลากไปวาง ย้ายฟรี ของข้างในอยู่ครบ</li>
+    <li>แต่ละฤดูยาว 3 วัน มีผักเฉพาะฤดู ฝนตกแล้วผักโตไวขึ้น หน้าร้อนมีสงกรานต์ หน้าหนาวมีลอยกระทง</li>
+    <li>เลี้ยงไก่ วัว ตกปลา แล้วเก็บให้ครบในสมุดสะสม</li>
+    <li>รื้อแล้วได้เงินคืนเต็ม ผักไม่มีวันเหี่ยว</li>
+    <li>เลื่อนแผนที่: ลากด้วยเครื่องมือ “เก็บ” หรือใช้สองนิ้ว ซูมด้วยล้อเมาส์หรือหุบกางสองนิ้ว ซูมออกจนสุดจะเห็นทุกเกาะ</li>
+  </ul>
+  <div class="row" style="margin-bottom:8px"><button class="btn alt" id="music"></button><button class="btn alt" id="noise"></button><button class="btn alt" id="motion"></button></div>
+  <div class="row"><button class="btn" id="play">เล่นต่อ</button><button class="btn alt" id="reset">เริ่มเมืองใหม่</button><button class="btn alt" id="undo" hidden></button></div>
+</dialog>
+
+<script>
+{
